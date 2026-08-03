@@ -1,0 +1,115 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-ink-950 text-ink-100 font-sans antialiased;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overscroll-behavior: none;
+}
+
+/* Ambient background — very subtle, calm gradients. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(60rem 40rem at 78% -8%, rgba(124, 140, 248, 0.09), transparent 60%),
+    radial-gradient(50rem 40rem at 5% 8%, rgba(94, 203, 158, 0.05), transparent 55%);
+  pointer-events: none;
+}
+
+/* Light theme override (dark is default per the brief). */
+html:not(.dark) {
+  color-scheme: light;
+}
+html:not(.dark) body {
+  @apply bg-ink-100 text-ink-900;
+}
+html:not(.dark) body::before {
+  background:
+    radial-gradient(60rem 40rem at 78% -8%, rgba(124, 140, 248, 0.10), transparent 60%),
+    radial-gradient(50rem 40rem at 5% 8%, rgba(94, 203, 158, 0.06), transparent 55%);
+}
+
+/* Thin, unobtrusive scrollbars. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 120, 140, 0.3) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(120, 120, 140, 0.25);
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(120, 120, 140, 0.4);
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-white/[0.06] bg-ink-850/70 backdrop-blur-xl;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14), 0 12px 32px rgba(0, 0, 0, 0.16);
+  }
+  html:not(.dark) .card {
+    @apply border-black/[0.06] bg-white/80;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px rgba(0, 0, 0, 0.06);
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium
+           transition-all duration-200 select-none;
+  }
+  .btn-primary {
+    @apply btn bg-accent text-white hover:bg-accent-dim active:scale-[0.98]
+           shadow-[0_4px_16px_rgba(124,140,248,0.28)];
+  }
+  .btn-ghost {
+    @apply btn border border-white/[0.08] bg-white/[0.02] text-ink-200
+           hover:bg-white/[0.06] active:scale-[0.98];
+  }
+  html:not(.dark) .btn-ghost {
+    @apply border-black/[0.08] bg-black/[0.02] text-ink-700 hover:bg-black/[0.05];
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium;
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-2.5 text-sm
+           text-ink-100 placeholder:text-ink-500 outline-none transition
+           focus:border-accent/50 focus:bg-white/[0.05];
+  }
+  html:not(.dark) .input {
+    @apply border-black/[0.10] bg-black/[0.02] text-ink-900 placeholder:text-ink-400;
+  }
+
+  .label {
+    @apply block text-xs font-medium uppercase tracking-wide text-ink-400 mb-1.5;
+  }
+}
+
+/* Recharts polish */
+.recharts-cartesian-axis-tick-value {
+  fill: #8a8a99;
+  font-size: 11px;
+}
+.recharts-tooltip-wrapper {
+  outline: none;
+}
