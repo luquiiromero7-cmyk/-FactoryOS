@@ -1,13 +1,17 @@
-# Configuración para Netlify. Si este proyecto vive dentro de un repositorio
-# más grande, en Netlify indicar "Base directory" = catalogo-b3d
+# Catálogo Casa B3D en Netlify. El proyecto vive en la carpeta catalogo-b3d.
 [build]
+  base = "catalogo-b3d"
   publish = "public"
   functions = "netlify/functions"
-  command = ""
+  command = "npm install --omit=dev"
 
 [functions]
   node_bundler = "esbuild"
   included_files = ["public/js/data/**"]
+
+# Al usar el botón "Deploy to Netlify", se pide esta clave en una casilla.
+[template.environment]
+  CURATOR_KEY = "Clave del equipo B3D para publicar modelos (inventá una frase larga, por ejemplo: rosario-b3d-impresion-2027)"
 
 [[headers]]
   for = "/js/*"

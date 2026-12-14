@@ -38,9 +38,15 @@ La prueba e2e recorre: buscar, filtrar por categoría, abrir una ficha, validar 
 
 ## 2. Publicar en Netlify
 
-**Opción A: desde GitHub (recomendada)**
+**Opción más simple: botón "Deploy to Netlify"**
+
+[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/luquiiromero7-cmyk/-FactoryOS)
+
+Iniciás sesión con GitHub, escribís la clave del equipo en la casilla `CURATOR_KEY` y tocás **Save & Deploy**. La configuración está en `netlify.toml`, en la raíz del repositorio. Toma la rama principal (`main`).
+
+**Opción A: desde GitHub**
 1. En Netlify: *Add new site → Import an existing project* y elegí este repositorio.
-2. **Base directory:** `catalogo-b3d`. Build command: vacío. Publish directory: `public` (ya viene en `netlify.toml`).
+2. No hace falta tocar nada: el `netlify.toml` de la raíz ya indica la carpeta `catalogo-b3d`.
 3. *Deploy*. Netlify te da una URL pública corta del tipo `https://casab3d-catalogo.netlify.app`. Podés cambiar el nombre en *Site configuration → Change site name*.
 
 **Opción B: desde la terminal**
