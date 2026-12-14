@@ -1,8 +1,8 @@
 import { esc, ICONS } from '../lib/dom.js';
-import { CATEGORIES, categoryById } from '../data/categories.js';
+import { categoryById } from '../data/categories.js';
 import { search } from '../lib/catalog-client.js';
 import { makerworldSearchUrl } from '../data/search.js';
-import { gridHtml, demoNotice } from './components.js';
+import { gridHtml, demoNotice, pillsHtml } from './components.js';
 
 export async function renderResults(main, params, { setTopSearch }) {
   const q = (params.get('q') || '').trim();
@@ -14,22 +14,13 @@ export async function renderResults(main, params, { setTopSearch }) {
   main.innerHTML = `
   <div class="wrap">
     <div class="results-head"><h1 id="results-title">${title}</h1><p id="results-count">Buscando…</p></div>
-    <div class="filters">
-      <div class="chips" role="group" aria-label="Filtrar por categoría">
-        <a class="chip ${!cat ? 'is-active' : ''}" href="#/buscar${q ? `?q=${encodeURIComponent(q)}` : ''}" aria-pressed="${!cat}">Todas</a>
-        ${CATEGORIES.map((c) => {
-          const p = new URLSearchParams();
-          if (q) p.set('q', q);
-          p.set('cat', c.id);
-          return `<a class="chip ${cat === c.id ? 'is-active' : ''}" aria-pressed="${cat === c.id}" href="#/buscar?${p}" data-cat="${c.id}">${esc(c.short)}</a>`;
-        }).join('')}
-      </div>
-    </div>
+    ${pillsHtml(cat, q)}
     <div id="results"></div>
   </div>`;
 
   // Centrar la categoría activa en la barra de filtros.
-  main.querySelector('.chip.is-active')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  const active = main.querySelector('.pill.is-active');
+  if (active) active.parentElement.scrollLeft = active.offsetLeft - 16;
 
   const res = await search({ q, cat });
   const box = main.querySelector('#results');

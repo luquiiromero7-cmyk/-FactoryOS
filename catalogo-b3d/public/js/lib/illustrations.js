@@ -260,7 +260,7 @@ const BACKGROUNDS = [
 ];
 
 /** Devuelve el SVG como texto. variant cambia fondo y encuadre (fotos adicionales). */
-export function illustrationSvg(kind, color, variant = 0) {
+export function illustrationSvg(kind, color, variant = 0, { bare = false } = {}) {
   const draw = DRAW[kind] || DRAW.organizer;
   const c = makeCtx(230);
   draw(c, color || '#E31E24');
@@ -274,15 +274,15 @@ export function illustrationSvg(kind, color, variant = 0) {
 <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#650D16"/><stop offset=".55" stop-color="#E31E24"/><stop offset="1" stop-color="#F28C28"/></linearGradient>
 <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#000" fill-opacity=".06"/></pattern>
 </defs>
-<rect width="400" height="400" fill="url(#bg)"/><rect width="400" height="400" fill="url(#grid)"/>
+${bare ? '' : '<rect width="400" height="400" fill="url(#bg)"/><rect width="400" height="400" fill="url(#grid)"/>'}
 <g ${zoom}><ellipse cx="200" cy="300" rx="150" ry="52" fill="url(#sh)"/>${c.out.join('')}</g>
 </svg>`;
 }
 
 const cache = new Map();
-export function illustrationUrl(kind, color, variant = 0) {
-  const key = `${kind}|${color}|${variant}`;
-  if (!cache.has(key)) cache.set(key, 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(illustrationSvg(kind, color, variant)));
+export function illustrationUrl(kind, color, variant = 0, opts = {}) {
+  const key = `${kind}|${color}|${variant}|${opts.bare ? 1 : 0}`;
+  if (!cache.has(key)) cache.set(key, 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(illustrationSvg(kind, color, variant, opts)));
   return cache.get(key);
 }
 

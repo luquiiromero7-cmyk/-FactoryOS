@@ -109,8 +109,8 @@ export function openQuote(model, { onClose } = {}) {
     // Abrimos WhatsApp dentro del gesto del usuario para que el navegador no lo bloquee.
     // (sin "noopener" en los parámetros: con él window.open siempre devuelve null).
     const win = window.open(url, '_blank');
+    // Si el navegador lo bloquea, la pantalla siguiente tiene el botón "Abrir WhatsApp".
     if (win) win.opener = null;
-    else window.location.href = url;
     showDone(message, url);
   });
 

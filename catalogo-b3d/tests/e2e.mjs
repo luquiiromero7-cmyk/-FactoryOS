@@ -23,7 +23,7 @@ const shot = async (name) => SHOTS && page.screenshot({ path: `${SHOTS}/${name}.
 const step = (t) => console.log('✔', t);
 
 await page.goto(BASE + '/');
-await page.waitForSelector('#featured .card');
+await page.waitForSelector('#feed .card');
 assert.equal(await page.locator('h1').innerText(), 'Encontrá lo que estás buscando');
 assert.equal(await page.locator('#hero-search-q').getAttribute('placeholder'), 'Buscá posavasos, macetas, soportes, repuestos…');
 await shot('01-inicio');
@@ -51,7 +51,7 @@ await page.waitForSelector('#results .card');
 assert.equal(await page.locator('#results-title').innerText(), 'Repuestos y soluciones técnicas');
 const repTitles = await page.locator('#results .card__title').allInnerTexts();
 assert.ok(repTitles.length >= 2);
-await page.locator('.filters .chip', { hasText: 'Automotor' }).click();
+await page.locator('.pills .pill', { hasText: 'Automotor' }).click();
 await page.waitForFunction(() => location.hash.includes('cat=automotor') && document.querySelector('#results-title')?.textContent === 'Automotor y motocicletas' && document.querySelector('#results .card'));
 const autoTitles = await page.locator('#results .card__title').allInnerTexts();
 assert.ok(autoTitles.length >= 2 && autoTitles.join() !== repTitles.join());

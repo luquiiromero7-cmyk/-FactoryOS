@@ -6,6 +6,7 @@ import { renderResults } from './views/results.js';
 import { renderProduct } from './views/product.js';
 import { renderLink } from './views/link.js';
 import { openQuote, closeQuote, isQuoteOpen } from './views/quote.js';
+import { sideHtml } from './views/components.js';
 
 const main = $('#main');
 const topsearch = $('#topsearch');
@@ -13,6 +14,8 @@ const topInput = topsearch.querySelector('input');
 let current = { view: null, key: null, model: null };
 let lastListHash = '#/';
 
+$('#side').innerHTML = sideHtml();
+$('#wa-side').href = genericWhatsappUrl();
 $('#wa-direct').href = genericWhatsappUrl();
 $('#wa-footer').href = genericWhatsappUrl();
 
@@ -20,10 +23,18 @@ $('#wa-footer').href = genericWhatsappUrl();
 // (así nunca sacamos al cliente del sitio si entró directo a una ficha).
 // Cada entrada del historial guarda su profundidad dentro del sitio.
 let depth = 0;
-history.replaceState({ b3d: 0 }, '');
+const safeReplace = (state, url) => {
+  try { history.replaceState(state, '', url); return true; } catch { return false; }
+};
+safeReplace({ b3d: 0 });
 window.addEventListener('hashchange', () => {
-  if (!history.state || typeof history.state.b3d !== 'number') history.replaceState({ b3d: depth + 1 }, '');
-  depth = history.state.b3d;
+  const st = history.state;
+  if (!st || typeof st.b3d !== 'number') {
+    depth += 1;
+    safeReplace({ b3d: depth });
+  } else {
+    depth = st.b3d;
+  }
 });
 function goBack(fallback) {
   if (depth > 0) history.back();
@@ -92,8 +103,20 @@ async function route() {
 }
 
 function showTopSearch(show) {
-  topsearch.hidden = !show;
+  // En el inicio el buscador grande es el protagonista; la barra superior se oculta en celulares.
+  document.body.classList.toggle('is-home', !show);
 }
+
+function markNav() {
+  const { parts, params } = parseHash();
+  let key = 'home';
+  if (parts[0] === 'buscar') key = params.get('cat') ? `cat-${params.get('cat')}` : 'all';
+  else if (parts[0] === 'enlace') key = 'enlace';
+  else if (parts[0] === 'modelo') key = '';
+  document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('is-active', a.dataset.nav === key));
+}
+window.addEventListener('hashchange', markNav);
+markNav();
 
 function goSearch(q) {
   const params = new URLSearchParams();
@@ -126,8 +149,8 @@ topInput.addEventListener('input', () => {
     if (cat) params.set('cat', cat);
     const next = `#/buscar${params.toString() ? `?${params}` : ''}`;
     if (next !== location.hash) {
-      history.replaceState({ b3d: depth }, '', next);
-      route();
+      if (safeReplace({ b3d: depth }, next)) route();
+      else location.hash = next;
     }
   }, 350);
 });

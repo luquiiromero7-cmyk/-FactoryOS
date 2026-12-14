@@ -79,7 +79,16 @@ El catálogo **no redibuja el logo**. Copiá el logo oficial en `public/assets/b
 | **Enlaces a la búsqueda pública** | `https://makerworld.com/es/search/models?keyword=…` es una URL normal del sitio. **Ya funciona.** |
 | **Licencias** | Cada modelo tiene su licencia (muchas Creative Commons *NonCommercial*). MakerWorld tiene además programas de licencia comercial. **No todos los modelos se pueden fabricar para vender**: hay que verificarlo modelo por modelo. |
 
-> No se pudo acceder a makerworld.com ni a apify.com desde el entorno donde se desarrolló esto, así que nada de la integración real se probó contra el servicio en vivo.
+> **Prueba real (14/12/2026):** con acceso de red a makerworld.com, las páginas de modelos y de búsqueda devuelven **403 con un desafío anti‑bots de Cloudflare** ("Just a moment…") a cualquier pedido automático. Lo mismo pasaría desde Netlify. Los *sitemaps* públicos (`/sitemaps/models.xml?p=N`) sí responden y listan URLs reales de modelos con su nombre en el enlace, pero **no incluyen imágenes, autores ni licencias**. Conclusión: las imágenes reales solo se pueden obtener con un servicio de terceros (Apify) o cargándolas a mano. No se intentó saltear la protección anti‑bots. apify.com no se pudo consultar desde este entorno.
+
+### Para ver imágenes reales: dos caminos
+
+| | A. Apify (automático) | B. Catálogo curado por B3D (manual) |
+|---|---|---|
+| Cómo funciona | La función `search` consulta Apify y muestra imágenes, autor y enlace reales | B3D arma una planilla con enlace, imagen, título y categoría de cada modelo elegido |
+| Alcance | Cualquier búsqueda | Solo los modelos cargados |
+| Costo | Desde ~USD 20/mes + uso | Gratis, pero lleva tiempo cargarlo |
+| Riesgo | Depende del tercero y de los términos de MakerWorld | Control total. Se eligen solo modelos con licencia apta |
 
 ### Lo que funciona hoy
 
