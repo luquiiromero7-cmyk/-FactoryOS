@@ -38,6 +38,6 @@ export async function renderHome(main) {
   const feat = res.items.filter((m) => m.featured);
   const rest = res.items.filter((m) => !m.featured);
   const items = feat.length ? [...feat, ...rest] : res.items;
-  main.querySelector('#feed').innerHTML = (res.isDemo ? demoNotice() : '') + gridHtml(items, { lead: bannerHtml() });
+  main.querySelector('#feed').innerHTML = (res.hasDemo ?? res.isDemo ? demoNotice() : '') + gridHtml(items, { lead: bannerHtml() });
   setupBanner(main);
 }

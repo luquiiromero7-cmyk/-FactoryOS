@@ -13,7 +13,7 @@ test('/api/search responde con datos demo marcados', async () => {
   assert.equal(body.isDemo, true);
   assert.ok(body.items.length >= 2);
   assert.match(body.makerworldSearchUrl, /makerworld\.com\/es\/search\/models\?keyword=maceta/);
-  assert.match(res.headers.get('netlify-cdn-cache-control'), /s-maxage=86400/);
+  assert.match(res.headers.get('netlify-cdn-cache-control'), /s-maxage=600/);
 });
 
 test('/api/search con categoría', async () => {

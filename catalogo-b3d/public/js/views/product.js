@@ -18,6 +18,7 @@ export async function renderProduct(main, id) {
     ? `<div><b>Modelo de demostración.</b> Esta ficha es un ejemplo para probar el catálogo: no corresponde a una publicación de MakerWorld y sus imágenes son ilustrativas.</div>`
     : `<div><b>Autor original:</b> ${esc(m.author || 'No informado')}</div>
        <div><b>Licencia:</b> ${esc(m.license || 'Ver en la publicación original')}. Antes de fabricar, B3D verifica que la licencia del autor permita su producción.</div>
+       <div>Las imágenes se muestran directamente desde MakerWorld y pertenecen a su autor.</div>
        <div><a href="${esc(m.makerworldUrl)}" target="_blank" rel="noopener">Ver modelo original en MakerWorld ${ICONS.ext}</a></div>`;
 
   main.innerHTML = `
@@ -27,13 +28,13 @@ export async function renderProduct(main, id) {
       <div>
         <div class="gallery">
           ${m.isDemo ? '<span class="badge">DEMO</span>' : ''}
-          ${imgs[0].illustrative ? '<span class="gallery__caption">Imagen ilustrativa</span>' : ''}
+          ${imgs[0].illustrative ? '<span class="gallery__caption">Imagen ilustrativa</span>' : '<span class="gallery__caption">Imagen: MakerWorld</span>'}
           <div class="gallery__track" id="gallery-track">
-            ${imgs.map((im, i) => `<div class="gallery__slide"><img src="${esc(im.src)}" alt="${esc(m.title)} – imagen ${i + 1}" ${i ? 'loading="lazy"' : ''} referrerpolicy="no-referrer" width="800" height="800"></div>`).join('')}
+            ${imgs.map((im, i) => `<div class="gallery__slide"><img src="${esc(im.src)}" alt="${esc(m.title)} – imagen ${i + 1}" ${i ? 'loading="lazy"' : ''} referrerpolicy="no-referrer" width="800" height="800" ${im.illustrative ? '' : 'data-fallback'}></div>`).join('')}
           </div>
           ${imgs.length > 1 ? `<div class="gallery__dots">${imgs.map((_, i) => `<button type="button" aria-label="Imagen ${i + 1}" aria-current="${i === 0}" data-go="${i}"></button>`).join('')}</div>` : ''}
         </div>
-        ${imgs.length > 1 ? `<div class="thumbs">${imgs.map((im, i) => `<button type="button" aria-label="Ver imagen ${i + 1}" aria-current="${i === 0}" data-go="${i}"><img src="${esc(im.src)}" alt="" referrerpolicy="no-referrer"></button>`).join('')}</div>` : ''}
+        ${imgs.length > 1 ? `<div class="thumbs">${imgs.map((im, i) => `<button type="button" aria-label="Ver imagen ${i + 1}" aria-current="${i === 0}" data-go="${i}"><img src="${esc(im.src)}" alt="" referrerpolicy="no-referrer" ${im.illustrative ? '' : 'data-fallback'}></button>`).join('')}</div>` : ''}
       </div>
       <div class="product__info">
         ${cat ? `<a class="product__cat" href="#/buscar?cat=${cat.id}">${esc(cat.name)}</a>` : ''}

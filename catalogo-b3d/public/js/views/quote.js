@@ -27,7 +27,7 @@ export function openQuote(model, { onClose } = {}) {
   panel().innerHTML = `
     <div class="sheet__grab" aria-hidden="true"></div>
     <div class="sheet__head"><h2 id="sheet-title">Solicitar cotización</h2><button class="sheet__close" type="button" data-close aria-label="Cerrar">×</button></div>
-    <div class="mini"><img src="${esc(img.src)}" alt="" referrerpolicy="no-referrer"><div><b>${esc(model.title)}</b><span>${model.isDemo ? 'Modelo de demostración' : model.author ? `por ${esc(model.author)}` : 'Modelo de MakerWorld'}</span></div></div>
+    <div class="mini"><img src="${esc(img.src)}" alt="" referrerpolicy="no-referrer" ${img.illustrative ? '' : 'data-fallback'}><div><b>${esc(model.title)}</b><span>${model.isDemo ? 'Modelo de demostración' : model.author ? `por ${esc(model.author)}` : 'Modelo de MakerWorld'}</span></div></div>
     <form id="quote-form" novalidate>
       <div class="field" data-field="quantity">
         <label for="qf-qty">¿Cuántas unidades necesitás? <span class="req">*</span></label>

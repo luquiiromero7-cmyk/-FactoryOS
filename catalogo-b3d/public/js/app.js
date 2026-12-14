@@ -7,6 +7,8 @@ import { renderProduct } from './views/product.js';
 import { renderLink } from './views/link.js';
 import { openQuote, closeQuote, isQuoteOpen } from './views/quote.js';
 import { sideHtml } from './views/components.js';
+import { renderCurate } from './views/curate.js';
+import { FALLBACK_IMG } from './lib/dom.js';
 
 const main = $('#main');
 const topsearch = $('#topsearch');
@@ -91,6 +93,9 @@ async function route() {
     lastListHash = location.hash;
     showTopSearch(true);
     await renderResults(main, params, { setTopSearch });
+  } else if (section === 'curar') {
+    showTopSearch(true);
+    await renderCurate(main, params);
   } else if (section === 'enlace') {
     showTopSearch(true);
     renderLink(main);
@@ -158,6 +163,12 @@ topInput.addEventListener('input', () => {
 window.addEventListener('scroll', () => {
   $('#topbar').classList.toggle('is-scrolled', window.scrollY > 4);
 }, { passive: true });
+
+// Si una imagen de MakerWorld no carga, se muestra un reemplazo neutro.
+document.addEventListener('error', (e) => {
+  const img = e.target;
+  if (img instanceof HTMLImageElement && img.hasAttribute('data-fallback') && img.src !== FALLBACK_IMG) img.src = FALLBACK_IMG;
+}, true);
 
 window.addEventListener('hashchange', route);
 route();

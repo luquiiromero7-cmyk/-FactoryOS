@@ -13,13 +13,13 @@ function avatarHtml(m) {
 export function cardHtml(m) {
   const img = modelImages(m)[0];
   const cat = categoryById(m.category);
-  const who = m.isDemo ? 'Casa B3D · Demo' : (m.author || 'Autor en MakerWorld');
+  const who = m.isDemo ? 'Casa B3D · Demo' : (m.author ? `${m.author} · MakerWorld` : 'MakerWorld');
   const href = `#/modelo/${encodeURIComponent(m.id)}`;
   return `<article class="card" data-id="${esc(m.id)}">
     <a class="card__img" href="${href}" tabindex="-1" aria-hidden="true">
       ${m.isDemo ? '<span class="badge" title="Modelo de demostración">DEMO</span>' : ''}
       ${cat ? `<span class="badge badge--src">${esc(cat.short)}</span>` : ''}
-      <img src="${esc(img.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="400" height="400">
+      <img src="${esc(img.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="400" height="400" ${img.illustrative ? '' : 'data-fallback'}>
     </a>
     <div class="card__body">
       <h3 class="card__title"><a href="${href}">${esc(m.title)}</a></h3>

@@ -404,3 +404,27 @@ body.is-home .topsearch { display: none; }
 @media (min-width: 1500px) {
   .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
+
+/* Curaduría interna */
+.curate { max-width: 760px; padding-bottom: 40px; }
+.cbox { background: #fff; border: 1px solid var(--grey-2); border-radius: var(--radius); padding: 16px; margin-top: 16px; }
+.cbox h2 { font-size: 18px; margin: 0 0 6px; letter-spacing: -.01em; }
+.cbox p { color: var(--text-2); margin: 0 0 10px; font-size: 14.5px; }
+.hint { color: var(--text-3); font-size: 13px; font-weight: 500; }
+.bookmarklet { cursor: grab; }
+select.input { background-image: linear-gradient(45deg, transparent 50%, #5B5F68 50%), linear-gradient(135deg, #5B5F68 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 36px; }
+.lic { display: grid; gap: 8px; }
+.lic label { position: relative; }
+.lic input { position: absolute; opacity: 0; }
+.lic span { display: grid; gap: 2px; padding: 12px 14px; border: 1.5px solid var(--grey-2); border-radius: 14px; cursor: pointer; }
+.lic small { color: var(--text-3); font-size: 12.5px; }
+.lic input:checked + span { border-color: var(--graphite); background: var(--grey); }
+.check { display: flex !important; align-items: center; gap: 10px; font-weight: 700 !important; font-size: 15px !important; }
+.check input { width: 22px; height: 22px; accent-color: var(--red); }
+.cur-preview { margin-top: 18px; }
+.grid--one { grid-template-columns: minmax(0, 220px) !important; }
+.cur-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.cur-list li { display: flex; align-items: center; gap: 12px; }
+.cur-list img { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; background: var(--grey); }
+.cur-list a { flex: 1; font-weight: 700; text-decoration: none; }
+.cur-list .btn { min-height: 40px; padding: 0 14px; font-size: 14px; }

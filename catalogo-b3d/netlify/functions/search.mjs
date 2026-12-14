@@ -6,12 +6,12 @@ export default async (req) => {
   const category = (url.searchParams.get('cat') || '').slice(0, 40);
   const page = Math.max(1, Math.min(50, Number(url.searchParams.get('page')) || 1));
   try {
-    const result = await searchCatalog({ q, category, page });
+    const result = await searchCatalog({ q, category, page, pageSize: 48 });
     return Response.json(result, {
       headers: {
-        'Cache-Control': 'public, max-age=300',
-        // Caché en el CDN de Netlify por 24 h.
-        'Netlify-CDN-Cache-Control': 'public, durable, s-maxage=86400, stale-while-revalidate=3600',
+        'Cache-Control': 'public, max-age=60',
+        // Caché en el CDN de Netlify: 10 min (los modelos nuevos de B3D aparecen enseguida).
+        'Netlify-CDN-Cache-Control': 'public, durable, s-maxage=600, stale-while-revalidate=86400',
       },
     });
   } catch (err) {

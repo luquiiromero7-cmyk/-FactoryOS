@@ -12,6 +12,7 @@ const PORT = Number(process.env.PORT) || 8888;
 const routes = {
   '/api/search': () => import('../netlify/functions/search.mjs'),
   '/api/model': () => import('../netlify/functions/model.mjs'),
+  '/api/curated': () => import('../netlify/functions/curated.mjs'),
   '/api/sync': () => import('../netlify/functions/sync-catalog.mjs'), // solo local, para probar la sincronización
 };
 
@@ -22,7 +23,10 @@ const server = http.createServer(async (req, res) => {
   try {
     if (routes[url.pathname]) {
       const mod = await routes[url.pathname]();
-      const response = await mod.default(new Request(url.href, { method: req.method }));
+      const chunks = [];
+      for await (const c of req) chunks.push(c);
+      const body = ['GET', 'HEAD'].includes(req.method) ? undefined : Buffer.concat(chunks);
+      const response = await mod.default(new Request(url.href, { method: req.method, headers: req.headers, body }));
       res.writeHead(response.status, Object.fromEntries(response.headers));
       res.end(Buffer.from(await response.arrayBuffer()));
       return;

@@ -29,6 +29,7 @@ npm test                         # pruebas unitarias: buscador, categorías, val
 npm start &                      # en otra terminal
 npm i --no-save playwright && npx playwright install chromium   # solo la primera vez
 node tests/e2e.mjs               # prueba completa en un iPhone emulado
+# Curaduría: B3D_DATA_DIR=/tmp/b3d CURATOR_KEY=clave-de-prueba-123 npm start  y luego  node tests/curate-e2e.mjs
 ```
 
 La prueba e2e recorre: buscar, filtrar por categoría, abrir una ficha, validar el formulario, y comprobar que el enlace de WhatsApp lleva producto, cantidad, color, fecha y **el enlace exacto del modelo**.
@@ -57,6 +58,7 @@ Funciones que se publican:
 |---|---|---|
 | `search` | `/api/search?q=&cat=` | Búsqueda. Caché de 24 h en el CDN y en Netlify Blobs. |
 | `model` | `/api/model?id=` | Datos de un modelo. |
+| `curated` | `/api/curated` | Lista de modelos reales elegidos por B3D. Publicar o quitar requiere `CURATOR_KEY`. |
 | `sync-catalog` | programada `@daily` | Sincronización diaria (ver punto 5). |
 
 ---
@@ -81,9 +83,29 @@ El catálogo **no redibuja el logo**. Copiá el logo oficial en `public/assets/b
 
 > **Prueba real (14/12/2026):** con acceso de red a makerworld.com, las páginas de modelos y de búsqueda devuelven **403 con un desafío anti‑bots de Cloudflare** ("Just a moment…") a cualquier pedido automático. Lo mismo pasaría desde Netlify. Los *sitemaps* públicos (`/sitemaps/models.xml?p=N`) sí responden y listan URLs reales de modelos con su nombre en el enlace, pero **no incluyen imágenes, autores ni licencias**. Conclusión: las imágenes reales solo se pueden obtener con un servicio de terceros (Apify) o cargándolas a mano. No se intentó saltear la protección anti‑bots. apify.com no se pudo consultar desde este entorno.
 
-### Para ver imágenes reales: dos caminos
+### Imágenes reales, gratis y legal: curaduría de B3D (implementado)
 
-| | A. Apify (automático) | B. Catálogo curado por B3D (manual) |
+MakerWorld no permite consultas automáticas, así que **una persona de B3D elige los modelos** navegando MakerWorld normalmente:
+
+1. En Netlify, en *Site configuration → Environment variables*, crear `CURATOR_KEY` con una clave larga, por ejemplo una frase de 4 palabras. Es la contraseña del equipo para publicar.
+2. Entrar a `https://TU-SITIO.netlify.app/#/curar`. Esta página no aparece en el menú.
+3. **Una sola vez, en la computadora:** arrastrar el botón rojo **"＋ Agregar a B3D"** a la barra de favoritos del navegador.
+4. En MakerWorld, abrir un modelo, **revisar su licencia** y tocar el favorito **"＋ Agregar a B3D"**. Se abre la página de curaduría con el enlace, el nombre y la imagen ya cargados. Falta elegir categoría y licencia, tildar "Revisé la licencia" y tocar **Publicar**. Son unos 20 segundos por modelo.
+5. Sin el favorito, por ejemplo desde el celular, también se puede pegar el enlace y la dirección de la imagen a mano.
+
+Cómo queda:
+- Las imágenes **no se copian ni se suben a otro lado**. Se guarda la dirección de la imagen original y el navegador de cada visitante la carga directo desde MakerWorld, como una vista previa de link. Siempre se muestran el autor, la licencia y el enlace original.
+- Solo se aceptan direcciones de imagen de los servidores de MakerWorld.
+- Si alguna imagen deja de cargar, se muestra un reemplazo neutro con el texto "Imagen en MakerWorld".
+- **Cuando hay al menos un modelo real, los de demostración desaparecen solos.** Con `SHOW_DEMO=true` se pueden mantener.
+- Los modelos se guardan en Netlify Blobs, incluido gratis en el plan de Netlify. En local quedan en `.data/curated.json`.
+- Costo: $0. No se usan servicios pagos ni se esquiva ninguna protección del sitio.
+
+> No pude comprobar desde el entorno de desarrollo que los servidores de imágenes de MakerWorld acepten mostrarlas en otro sitio, porque desde ahí responden 403 a todo pedido automático. Desde un navegador común debería funcionar, como con cualquier vista previa. Si alguna no carga, se ve el reemplazo.
+
+### Otras alternativas evaluadas
+
+| | A. Apify (automático, descartado: pago y saltea la protección del sitio) | B. Catálogo curado por B3D (elegido) |
 |---|---|---|
 | Cómo funciona | La función `search` consulta Apify y muestra imágenes, autor y enlace reales | B3D arma una planilla con enlace, imagen, título y categoría de cada modelo elegido |
 | Alcance | Cualquier búsqueda | Solo los modelos cargados |

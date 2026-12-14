@@ -43,5 +43,5 @@ export async function renderResults(main, params, { setTopSearch }) {
       ${cat ? `<a class="btn btn--ghost" href="#/buscar?q=${encodeURIComponent(q)}">Buscar en todas las categorías</a>` : ''}</div>${more}`;
     return;
   }
-  box.innerHTML = (res.notice ? `<div class="notice">${esc(res.notice)}</div>` : '') + (res.isDemo ? demoNotice() : '') + gridHtml(res.items) + more;
+  box.innerHTML = (res.notice ? `<div class="notice">${esc(res.notice)}</div>` : '') + (res.hasDemo ?? res.isDemo ? demoNotice() : '') + gridHtml(res.items) + more;
 }
