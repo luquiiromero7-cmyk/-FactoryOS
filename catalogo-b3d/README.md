@@ -1,0 +1,142 @@
+# Catálogo digital Casa B3D
+
+Catálogo web *mobile-first* para que los clientes de Casa B3D busquen modelos 3D, abran su ficha y pidan una cotización por WhatsApp con todos los datos cargados.
+
+- Sin carrito, pagos, registro ni panel de administración.
+- Independiente de cualquier otro sistema de B3D. Vive entero en esta carpeta.
+- Frontend estático (HTML, CSS y JavaScript sin framework ni build) más funciones *serverless* de Netlify.
+
+---
+
+## 1. Probarlo en tu computadora
+
+Necesitás **Node.js 18 o superior**.
+
+```bash
+cd catalogo-b3d
+npm install        # solo instala @netlify/blobs (caché en producción)
+npm start          # → http://localhost:8888
+```
+
+Para verlo en el celular, conectalo a la misma red Wi‑Fi y abrí `http://IP-DE-TU-PC:8888`.
+
+> También funciona abriendo `public/` con cualquier servidor estático. Si `/api/search` no responde, el buscador usa los datos de demostración incluidos en el frontend.
+
+### Pruebas
+
+```bash
+npm test                         # pruebas unitarias: buscador, categorías, validación, mensaje de WhatsApp, funciones, adaptador
+npm start &                      # en otra terminal
+npm i --no-save playwright && npx playwright install chromium   # solo la primera vez
+node tests/e2e.mjs               # prueba completa en un iPhone emulado
+```
+
+La prueba e2e recorre: buscar, filtrar por categoría, abrir una ficha, validar el formulario, y comprobar que el enlace de WhatsApp lleva producto, cantidad, color, fecha y **el enlace exacto del modelo**.
+
+---
+
+## 2. Publicar en Netlify
+
+**Opción A: desde GitHub (recomendada)**
+1. En Netlify: *Add new site → Import an existing project* y elegí este repositorio.
+2. **Base directory:** `catalogo-b3d`. Build command: vacío. Publish directory: `public` (ya viene en `netlify.toml`).
+3. *Deploy*. Netlify te da una URL pública corta del tipo `https://casab3d-catalogo.netlify.app`. Podés cambiar el nombre en *Site configuration → Change site name*.
+
+**Opción B: desde la terminal**
+```bash
+npm i -g netlify-cli
+cd catalogo-b3d
+netlify deploy --prod      # la primera vez te pide crear o vincular un sitio
+```
+
+Esto **no toca** ningún otro sitio de Netlify ni ninguna configuración de producción existente: es un sitio nuevo e independiente.
+
+Funciones que se publican:
+
+| Función | Ruta | Qué hace |
+|---|---|---|
+| `search` | `/api/search?q=&cat=` | Búsqueda. Caché de 24 h en el CDN y en Netlify Blobs. |
+| `model` | `/api/model?id=` | Datos de un modelo. |
+| `sync-catalog` | programada `@daily` | Sincronización diaria (ver punto 5). |
+
+---
+
+## 3. Logotipo
+
+El catálogo **no redibuja el logo**. Copiá el logo oficial en `public/assets/brand/logo-b3d.png` (ver `public/assets/brand/README.md`). Mientras no esté, se muestra un texto provisorio "CASA B3D".
+
+---
+
+## 4. MakerWorld: qué se investigó y cómo quedó
+
+### Situación
+
+| Alternativa | Resultado |
+|---|---|
+| **API oficial de MakerWorld** | **No existe** una API pública documentada. En el foro de Bambu Lab los usuarios la piden hace tiempo, sin anuncio oficial ([1](https://forum.bambulab.com/t/public-api-for-makerworld/52699), [2](https://forum.bambulab.com/t/feature-request-makerworld-api-or-rss-feed-for-user-data/205669), [3](https://forum.bambulab.com/t/scrape-website-data-api/113401)). |
+| **Endpoints internos del sitio** | El sitio usa endpoints internos no documentados y protegidos contra bots. Usarlos sería *scraping frágil*: pueden cambiar o bloquearse sin aviso. **No se usan.** |
+| **Servicios de terceros (Apify)** | Hay "actors" de Apify que leen datos públicos de MakerWorld ([ejemplo](https://apify.com/stealth_mode/makerworld-models-search-scraper)). Son de pago (desde ~USD 20/mes + uso), y la estabilidad depende del tercero. Es la opción más estable si se quiere búsqueda real dentro del catálogo. |
+| **Enlaces a la búsqueda pública** | `https://makerworld.com/es/search/models?keyword=…` es una URL normal del sitio. **Ya funciona.** |
+| **Licencias** | Cada modelo tiene su licencia (muchas Creative Commons *NonCommercial*). MakerWorld tiene además programas de licencia comercial. **No todos los modelos se pueden fabricar para vender**: hay que verificarlo modelo por modelo. |
+
+> No se pudo acceder a makerworld.com ni a apify.com desde el entorno donde se desarrolló esto, así que nada de la integración real se probó contra el servicio en vivo.
+
+### Lo que funciona hoy
+
+1. **Buscador sobre 26 modelos de demostración.** Están marcados como **DEMO**, con imágenes ilustrativas (dibujos generados, no fotos de productos reales) y **sin enlaces inventados** a MakerWorld. Si se cotiza uno, el mensaje dice "Modelo de demostración … ref. demo-00X".
+2. **"Ver en MakerWorld" + "Cotizar con un enlace".** El cliente busca en MakerWorld cualquier cosa, sin límite, copia el enlace del modelo y lo pega en `#/enlace`. El catálogo valida que sea un enlace de modelo de MakerWorld y lo manda **exacto** en el mensaje de WhatsApp. Es la forma de cubrir "explorar más allá de una lista limitada" sin depender de scraping.
+3. **Arquitectura de proveedores lista** (`netlify/functions/lib/providers/`): `demo.mjs` (activo) y `apify.mjs` (preparado).
+
+### Activar resultados reales vía Apify (cuando se decida)
+
+1. Crear una cuenta en Apify y elegir un actor de MakerWorld. **Revisar sus términos y los de MakerWorld.**
+2. Mirar en la página del actor cómo se llaman sus campos de entrada (palabra clave y límite).
+3. En Netlify, en *Site configuration → Environment variables*, cargar:
+   - `CATALOG_PROVIDER` = `apify`
+   - `APIFY_TOKEN` = el token. **Queda solo en el servidor, nunca llega al navegador.**
+   - `APIFY_ACTOR_ID` = `usuario/nombre-del-actor`
+   - `APIFY_INPUT_TEMPLATE` = por ejemplo `{"keyword":"{{query}}","maxItems":{{limit}}}`, adaptado a los campos del actor.
+4. Volver a publicar. El adaptador toma título, imagen, autor, licencia y URL de los nombres de campo más comunes. **Descarta cualquier resultado que no traiga su URL de MakerWorld**, para no mostrar productos sin enlace original. Si el servicio falla, se vuelve a la demo con un aviso.
+
+⚠️ El formato exacto de salida de cada actor **no se pudo verificar**. Antes de activarlo, hacer una búsqueda de prueba y revisar que `normalizeItem` (en `apify.mjs`) lea bien los campos. Para otro proveedor (por ejemplo, un catálogo curado por B3D en una planilla), se agrega un archivo con `search()` y `getById()` en la misma carpeta.
+
+---
+
+## 5. Actualización automática y caché
+
+- `sync-catalog` corre **una vez por día** (Netlify Scheduled Functions). Busca una lista de términos frecuentes (`SYNC_QUERIES`, separados por coma) y guarda resultados, destacados y fichas en **Netlify Blobs**.
+- `search` responde primero desde esa caché (24 h). Además el CDN de Netlify guarda cada respuesta 24 h (`Netlify-CDN-Cache-Control`).
+- Con el proveedor demo no hay nada que sincronizar: la función solo lo informa.
+- En local se puede probar con `http://localhost:8888/api/sync`.
+
+---
+
+## 6. WhatsApp
+
+- Número: `+54 9 341 545-7809` → `wa.me/5493415457809` (en `public/js/lib/whatsapp.js`).
+- El mensaje sigue exactamente el formato pedido, codificado con `encodeURIComponent`.
+- El catálogo **no dice que se envió**: muestra "Todavía no se envió, revisalo y tocá enviar en WhatsApp", con un botón para volver a abrirlo y la vista previa del mensaje.
+
+---
+
+## 7. Estructura
+
+```
+catalogo-b3d/
+├── netlify.toml
+├── package.json
+├── public/                      ← sitio estático
+│   ├── index.html
+│   ├── css/styles.css           ← diseño mobile-first, paleta B3D
+│   ├── assets/brand/            ← logo oficial (a agregar) y favicon
+│   └── js/
+│       ├── app.js               ← enrutador (#/, #/buscar, #/modelo/:id, #/enlace)
+│       ├── data/                ← categorías, datos demo y buscador (compartidos con el servidor)
+│       ├── lib/                 ← cliente de datos, WhatsApp, ilustraciones, utilidades
+│       └── views/               ← inicio, resultados, ficha, formulario, enlace
+├── netlify/functions/           ← search, model, sync-catalog + proveedores y caché
+├── scripts/dev-server.mjs       ← servidor local sin dependencias
+└── tests/                       ← unitarias (node --test) y e2e (Playwright)
+```
+
+Para cambiar categorías o búsquedas sugeridas: `public/js/data/categories.js`. Para editar los modelos demo: `public/js/data/demo-models.js`.

@@ -1,0 +1,140 @@
+// Catálogo Casa B3D — enrutador y arranque.
+import { $ } from './lib/dom.js';
+import { genericWhatsappUrl } from './lib/whatsapp.js';
+import { renderHome } from './views/home.js';
+import { renderResults } from './views/results.js';
+import { renderProduct } from './views/product.js';
+import { renderLink } from './views/link.js';
+import { openQuote, closeQuote, isQuoteOpen } from './views/quote.js';
+
+const main = $('#main');
+const topsearch = $('#topsearch');
+const topInput = topsearch.querySelector('input');
+let current = { view: null, key: null, model: null };
+let lastListHash = '#/';
+
+$('#wa-direct').href = genericWhatsappUrl();
+$('#wa-footer').href = genericWhatsappUrl();
+
+// "Volver": usa el historial solo si ya navegamos dentro del catálogo
+// (así nunca sacamos al cliente del sitio si entró directo a una ficha).
+// Cada entrada del historial guarda su profundidad dentro del sitio.
+let depth = 0;
+history.replaceState({ b3d: 0 }, '');
+window.addEventListener('hashchange', () => {
+  if (!history.state || typeof history.state.b3d !== 'number') history.replaceState({ b3d: depth + 1 }, '');
+  depth = history.state.b3d;
+});
+function goBack(fallback) {
+  if (depth > 0) history.back();
+  else location.replace(fallback);
+}
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-back]')) return;
+  e.preventDefault();
+  goBack(lastListHash);
+});
+
+function setTopSearch(value) {
+  if (document.activeElement !== topInput) topInput.value = value || '';
+}
+
+function parseHash() {
+  const raw = location.hash.replace(/^#/, '') || '/';
+  const [path, query = ''] = raw.split('?');
+  return { parts: path.split('/').filter(Boolean), params: new URLSearchParams(query) };
+}
+
+async function route() {
+  const { parts, params } = parseHash();
+  const [section, id, action] = parts;
+  document.body.classList.remove('has-cta');
+
+  // Ficha de producto (con o sin el formulario abierto).
+  if (section === 'modelo' && id) {
+    const key = `modelo/${id}`;
+    if (current.key !== key) {
+      if (isQuoteOpen()) closeQuote({ silent: true });
+      current = { view: 'product', key, model: null };
+      main.innerHTML = '<p class="loading">Cargando modelo…</p>';
+      showTopSearch(true);
+      const model = await renderProduct(main, decodeURIComponent(id));
+      current.model = model;
+      if (!action) window.scrollTo(0, 0);
+    } else {
+      document.body.classList.add('has-cta');
+    }
+    if (action === 'cotizar' && current.model) {
+      if (!isQuoteOpen()) openQuote(current.model, { onClose: () => goBack(`#/${key}`) });
+    } else if (isQuoteOpen()) {
+      closeQuote({ silent: true });
+    }
+    return;
+  }
+
+  if (isQuoteOpen()) closeQuote({ silent: true });
+  const key = location.hash;
+  current = { view: section || 'home', key, model: null };
+
+  if (section === 'buscar') {
+    lastListHash = location.hash;
+    showTopSearch(true);
+    await renderResults(main, params, { setTopSearch });
+  } else if (section === 'enlace') {
+    showTopSearch(true);
+    renderLink(main);
+  } else {
+    lastListHash = '#/';
+    showTopSearch(false);
+    await renderHome(main);
+  }
+  window.scrollTo(0, 0);
+}
+
+function showTopSearch(show) {
+  topsearch.hidden = !show;
+}
+
+function goSearch(q) {
+  const params = new URLSearchParams();
+  if (q.trim()) params.set('q', q.trim());
+  const { params: cur } = parseHash();
+  if (parseHash().parts[0] === 'buscar' && cur.get('cat')) params.set('cat', cur.get('cat'));
+  location.hash = `#/buscar${params.toString() ? `?${params}` : ''}`;
+}
+
+// Formularios de búsqueda (principal y superior).
+document.addEventListener('submit', (e) => {
+  const form = e.target;
+  if (form.matches('#topsearch, .bigsearch')) {
+    e.preventDefault();
+    const input = form.querySelector('input[name=q]');
+    input.blur();
+    goSearch(input.value);
+  }
+});
+
+// Búsqueda mientras se escribe en la página de resultados.
+let typingTimer;
+topInput.addEventListener('input', () => {
+  clearTimeout(typingTimer);
+  typingTimer = setTimeout(() => {
+    if (parseHash().parts[0] !== 'buscar') return;
+    const params = new URLSearchParams();
+    if (topInput.value.trim()) params.set('q', topInput.value.trim());
+    const cat = parseHash().params.get('cat');
+    if (cat) params.set('cat', cat);
+    const next = `#/buscar${params.toString() ? `?${params}` : ''}`;
+    if (next !== location.hash) {
+      history.replaceState({ b3d: depth }, '', next);
+      route();
+    }
+  }, 350);
+});
+
+window.addEventListener('scroll', () => {
+  $('#topbar').classList.toggle('is-scrolled', window.scrollY > 4);
+}, { passive: true });
+
+window.addEventListener('hashchange', route);
+route();

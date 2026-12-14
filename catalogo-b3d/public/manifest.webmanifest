@@ -1,0 +1,9 @@
+{
+  "name": "Catálogo Casa B3D",
+  "short_name": "Casa B3D",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
+  "icons": [{ "src": "assets/brand/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
