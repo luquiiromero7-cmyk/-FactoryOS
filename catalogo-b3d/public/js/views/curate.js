@@ -22,9 +22,55 @@ const LICENSES = [
 const getKey = () => { try { return localStorage.getItem(KEY_STORAGE) || ''; } catch { return ''; } };
 const setKey = (v) => { try { localStorage.setItem(KEY_STORAGE, v); } catch { /* sin almacenamiento */ } };
 
+/*
+ * Código del favorito "＋ Agregar a B3D". Corre en el navegador de la persona de
+ * B3D, sobre la página de MakerWorld que está mirando (no hay ningún servidor
+ * consultando MakerWorld). Sin comentarios de línea para que sobreviva al
+ * guardarse como favorito.
+ *   • En la página de UN modelo: toma enlace, nombre e imágenes.
+ *   • En una página con VARIOS modelos (búsqueda, categoría, colección, perfil):
+ *     toma todos los visibles con su imagen de portada, nombre, autor y enlace.
+ */
+export function collectFromMakerworld(origin) {
+  if (!/(^|\.)makerworld\.com$/.test(location.hostname)) { alert('Usá este botón en una página de MakerWorld.'); return; }
+  var meta = function (n) { var el = document.querySelector('meta[property="' + n + '"]') || document.querySelector('meta[name="' + n + '"]'); return el ? el.content || '' : ''; };
+  var imgSrc = function (img) { return img.currentSrc || img.src || img.getAttribute('data-src') || ''; };
+  var isMw = function (src) { return /^https:\/\/[^/]*(bblmw\.com|makerworld\.com)\//.test(src); };
+  var modelId = function (href) { var m = /\/models\/(\d+)/.exec(href || ''); return m ? m[1] : null; };
+  var here = modelId(location.pathname);
+  var send = function (key, data) { window.open(origin + '/#/curar?' + key + '=' + encodeURIComponent(JSON.stringify(data)), '_blank'); };
+  if (here) {
+    var imgs = [meta('og:image')].concat([].slice.call(document.images).filter(function (i) { return isMw(imgSrc(i)) && i.naturalWidth >= 300; }).map(imgSrc)).filter(Boolean);
+    var author = '';
+    var al = document.querySelector('main a[href*="/@"]') || document.querySelector('a[href*="/@"]');
+    if (al) author = (al.textContent || '').trim() || (al.getAttribute('href').split('/@')[1] || '').split(/[/?#]/)[0];
+    send('d', { u: location.href.split(/[?#]/)[0], t: (meta('og:title') || document.title).replace(/\s*[|\-–]\s*MakerWorld.*$/i, ''), i: Array.from(new Set(imgs)).slice(0, 8), x: meta('og:description').slice(0, 400), a: author });
+    return;
+  }
+  var idsIn = function (el) { var s = {}; [].forEach.call(el.querySelectorAll('a[href*="/models/"]'), function (a) { var id = modelId(a.getAttribute('href')); if (id) s[id] = 1; }); return Object.keys(s).length; };
+  var found = {};
+  [].forEach.call(document.querySelectorAll('a[href*="/models/"]'), function (a) {
+    var id = modelId(a.getAttribute('href'));
+    if (!id) return;
+    var card = a;
+    while (card.parentElement && card.parentElement !== document.body && idsIn(card.parentElement) === 1) card = card.parentElement;
+    var img = [].slice.call(card.querySelectorAll('img')).filter(function (i) { return isMw(imgSrc(i)); })[0];
+    if (!img) return;
+    var item = found[id] || { u: a.href.split(/[?#]/)[0], i: [imgSrc(img)], t: '', a: '' };
+    var title = a.getAttribute('title') || img.getAttribute('alt') || ((a.textContent || '').trim().split('\n')[0]);
+    title = (title || '').replace(/\s+/g, ' ').trim();
+    if (title && title.length < 140 && title.length > item.t.length) item.t = title;
+    var au = card.querySelector('a[href*="/@"]');
+    if (au && !item.a) item.a = ((au.textContent || '').trim() || (au.getAttribute('href').split('/@')[1] || '').split(/[/?#]/)[0]).slice(0, 80);
+    found[id] = item;
+  });
+  var list = Object.keys(found).map(function (k) { return found[k]; }).filter(function (x) { return x.t; });
+  if (!list.length) { alert('No encontré modelos con imagen en esta página. Bajá un poco para que carguen las imágenes y volvé a tocar el botón.'); return; }
+  send('b', list.slice(0, 120));
+}
+
 export function bookmarkletCode(origin) {
-  const fn = `(()=>{const q=s=>document.querySelector(s);const m=n=>(q('meta[property="'+n+'"]')||q('meta[name="'+n+'"]')||{}).content||'';const u=location.href.split('?')[0];if(!/makerworld\\.com/.test(location.host)||!/\\/models\\/\\d+/.test(u)){alert('Abrí primero la página de un modelo de MakerWorld.');return}const im=[m('og:image')].concat([].slice.call(document.images).filter(i=>/bblmw\\.com/.test(i.currentSrc||i.src)&&i.naturalWidth>=300).map(i=>i.currentSrc||i.src)).filter(Boolean);const d={u:u,t:(m('og:title')||document.title).replace(/\\s*[|\\-–]\\s*MakerWorld.*$/i,''),i:Array.from(new Set(im)).slice(0,8),x:m('og:description').slice(0,400),a:m('author')};window.open('${origin}/#/curar?d='+encodeURIComponent(JSON.stringify(d)),'_blank')})()`;
-  return `javascript:${encodeURIComponent(fn)}`;
+  return `javascript:${encodeURIComponent(`(${collectFromMakerworld.toString()})(${JSON.stringify(origin)})`)}`;
 }
 
 function readIncoming(params) {
@@ -37,7 +83,18 @@ function readIncoming(params) {
   }
 }
 
+function readBulk(params) {
+  try {
+    const list = JSON.parse(params.get('b') || 'null');
+    return Array.isArray(list) ? list.map((d) => ({ makerworldUrl: d.u || '', title: d.t || '', images: Array.isArray(d.i) ? d.i : [], author: d.a || '' })) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function renderCurate(main, params) {
+  const bulk = readBulk(params);
+  if (bulk) return renderBulk(main, bulk);
   const incoming = readIncoming(params) || {};
   const origin = location.origin;
   const hasApi = await fetch('/api/curated', { headers: { Accept: 'application/json' } })
@@ -51,7 +108,8 @@ export async function renderCurate(main, params) {
 
     <section class="cbox">
       <h2>1 · Botón para tu navegador <span class="hint">(una sola vez, en la computadora)</span></h2>
-      <p>Arrastrá este botón a la barra de favoritos. Después, cuando estés viendo un modelo en MakerWorld, tocalo: se abre esta página con el enlace, el nombre y la imagen ya cargados.</p>
+      <p>Arrastrá este botón a la barra de favoritos. Después, en MakerWorld:</p>
+      <ul class="howto"><li><b>En una búsqueda o categoría</b> (por ejemplo “coaster”): bajá un poco para que carguen las fotos y tocá el favorito. Se importan <b>todos los modelos visibles</b> con su foto real.</li><li><b>En un modelo</b>: tocá el favorito y se carga solo ese.</li></ul>
       <p><a class="btn btn--primary bookmarklet" href="${esc(bookmarkletCode(origin))}" onclick="event.preventDefault();alert('Arrastrá este botón a la barra de favoritos.')">＋ Agregar a B3D</a></p>
       <p class="hint">Sin el botón también funciona: pegá el enlace del modelo y, en MakerWorld, hacé clic derecho sobre la foto → “Copiar dirección de imagen”.</p>
     </section>
@@ -216,4 +274,78 @@ export async function renderCurate(main, params) {
     loadList();
   });
   loadList();
+}
+
+// ── Importación en lote ─────────────────────────────────────────────────────
+function renderBulk(main, items) {
+  main.innerHTML = `
+  <div class="wrap curate curate--bulk">
+    <div class="results-head"><h1>Importar ${items.length} modelos de MakerWorld</h1><p>Destildá los que no quieras. Las imágenes se muestran desde MakerWorld, con su autor y enlace.</p></div>
+    <form id="bulk-form" novalidate>
+      <div class="cbox">
+        <div class="field" data-field="key" ${getKey() ? 'hidden' : ''}>
+          <label for="bf-key">Clave de B3D <span class="req">*</span></label>
+          <input class="input" id="bf-key" type="password" autocomplete="current-password">
+        </div>
+        <div class="field" data-field="category">
+          <label for="bf-cat">Categoría para todos <span class="req">*</span></label>
+          <select class="input" id="bf-cat" name="category"><option value="">Elegí…</option>${CATEGORIES.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
+        </div>
+        <div class="field" data-field="ack">
+          <label class="check"><input type="checkbox" name="ack"> Entiendo que B3D confirma la licencia de cada modelo antes de fabricarlo para vender</label>
+        </div>
+        <div class="bulk-actions"><button type="button" class="btn btn--ghost" id="bulk-all">Marcar todos</button><button type="button" class="btn btn--ghost" id="bulk-none">Desmarcar todos</button></div>
+      </div>
+      <div class="bulk-grid">
+        ${items.map((m, i) => `<label class="bulk-item">
+          <input type="checkbox" name="pick" value="${i}" checked>
+          <span class="bulk-item__img"><img src="${esc(m.images[0] || '')}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback></span>
+          <span class="bulk-item__t">${esc(m.title)}</span>
+          <span class="bulk-item__a">${esc(m.author || 'Autor sin detectar')}</span>
+        </label>`).join('')}
+      </div>
+      <div class="cta-bar"><div class="cta-bar__inner">
+        <button class="btn btn--primary" type="submit" id="bulk-submit">Publicar seleccionados</button>
+        <p class="form-note" id="bulk-status" aria-live="polite"></p>
+      </div></div>
+    </form>
+  </div>`;
+  document.body.classList.add('has-cta');
+  const form = main.querySelector('#bulk-form');
+  const status = main.querySelector('#bulk-status');
+  const btn = main.querySelector('#bulk-submit');
+  const picks = () => [...form.querySelectorAll('input[name=pick]:checked')].map((c) => items[Number(c.value)]);
+  const refresh = () => { btn.textContent = `Publicar ${picks().length} seleccionados`; };
+  form.addEventListener('change', refresh);
+  main.querySelector('#bulk-all').addEventListener('click', () => { form.querySelectorAll('input[name=pick]').forEach((c) => { c.checked = true; }); refresh(); });
+  main.querySelector('#bulk-none').addEventListener('click', () => { form.querySelectorAll('input[name=pick]').forEach((c) => { c.checked = false; }); refresh(); });
+  refresh();
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const keyInput = form.querySelector('#bf-key');
+    if (keyInput && keyInput.value.trim()) setKey(keyInput.value.trim());
+    const key = getKey();
+    const category = form.querySelector('#bf-cat').value;
+    const ack = form.querySelector('input[name=ack]').checked;
+    form.querySelectorAll('.field').forEach((f) => f.classList.remove('is-invalid'));
+    if (!key) { form.querySelector('[data-field="key"]').hidden = false; form.querySelector('[data-field="key"]').classList.add('is-invalid'); status.textContent = 'Ingresá la clave de B3D.'; return; }
+    if (!category) { form.querySelector('[data-field="category"]').classList.add('is-invalid'); status.textContent = 'Elegí una categoría.'; return; }
+    if (!ack) { form.querySelector('[data-field="ack"]').classList.add('is-invalid'); status.textContent = 'Confirmá el aviso de licencias.'; return; }
+    const selected = picks();
+    if (!selected.length) { status.textContent = 'No hay modelos seleccionados.'; return; }
+    btn.disabled = true;
+    status.textContent = 'Publicando…';
+    try {
+      const res = await fetch('/api/curated', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-b3d-key': key }, body: JSON.stringify({ items: selected, category, ack: true }) });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) { setKey(''); form.querySelector('[data-field="key"]').hidden = false; status.textContent = 'La clave no es correcta.'; return; }
+      if (!res.ok) { status.textContent = data.error || 'No se pudo publicar.'; return; }
+      status.innerHTML = `Listo ✔ ${data.added} nuevos${data.updated ? `, ${data.updated} actualizados` : ''}${data.failed.length ? `, ${data.failed.length} omitidos` : ''}. <a href="#/buscar?cat=${esc(category)}">Ver en el catálogo</a>`;
+    } catch {
+      status.textContent = 'Sin conexión con el servidor.';
+    } finally {
+      btn.disabled = false;
+    }
+  });
 }

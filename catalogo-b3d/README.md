@@ -29,7 +29,7 @@ npm test                         # pruebas unitarias: buscador, categorías, val
 npm start &                      # en otra terminal
 npm i --no-save playwright && npx playwright install chromium   # solo la primera vez
 node tests/e2e.mjs               # prueba completa en un iPhone emulado
-# Curaduría: B3D_DATA_DIR=/tmp/b3d CURATOR_KEY=clave-de-prueba-123 npm start  y luego  node tests/curate-e2e.mjs
+# Curaduría: B3D_DATA_DIR=/tmp/b3d CURATOR_KEY=clave-de-prueba-123 npm start  y luego  node tests/curate-e2e.mjs  y  node tests/bulk-e2e.mjs
 ```
 
 La prueba e2e recorre: buscar, filtrar por categoría, abrir una ficha, validar el formulario, y comprobar que el enlace de WhatsApp lleva producto, cantidad, color, fecha y **el enlace exacto del modelo**.
@@ -90,7 +90,8 @@ MakerWorld no permite consultas automáticas, así que **una persona de B3D elig
 1. En Netlify, en *Site configuration → Environment variables*, crear `CURATOR_KEY` con una clave larga, por ejemplo una frase de 4 palabras. Es la contraseña del equipo para publicar.
 2. Entrar a `https://TU-SITIO.netlify.app/#/curar`. Esta página no aparece en el menú.
 3. **Una sola vez, en la computadora:** arrastrar el botón rojo **"＋ Agregar a B3D"** a la barra de favoritos del navegador.
-4. En MakerWorld, abrir un modelo, **revisar su licencia** y tocar el favorito **"＋ Agregar a B3D"**. Se abre la página de curaduría con el enlace, el nombre y la imagen ya cargados. Falta elegir categoría y licencia, tildar "Revisé la licencia" y tocar **Publicar**. Son unos 20 segundos por modelo.
+4. **Carga rápida, muchos modelos a la vez:** en MakerWorld, buscá algo (por ejemplo "coaster" o "planter") o abrí una categoría o colección. Bajá un poco para que carguen las fotos y tocá el favorito **"＋ Agregar a B3D"**. Se abre una pantalla con **todos los modelos visibles**, cada uno con su foto real, nombre, autor y enlace. Elegís la categoría, destildás los que no quieras, aceptás el aviso de licencias y tocás **Publicar**. Así se cargan 20 a 40 modelos por clic. Quedan con licencia "a confirmar con el autor", y B3D la revisa al recibir la cotización.
+   **Un modelo puntual:** abrí la página del modelo, revisá su licencia y tocá el mismo favorito. Así se carga solo ese, con más fotos y la licencia indicada.
 5. Sin el favorito, por ejemplo desde el celular, también se puede pegar el enlace y la dirección de la imagen a mano.
 
 Cómo queda:
@@ -101,6 +102,8 @@ Cómo queda:
 - Los modelos se guardan en Netlify Blobs, incluido gratis en el plan de Netlify. En local quedan en `.data/curated.json`.
 - Costo: $0. No se usan servicios pagos ni se esquiva ninguna protección del sitio.
 
+> El reconocimiento de modelos en las páginas de MakerWorld se probó sobre una página simulada con la estructura típica (tarjeta con imagen, título y autor). Si MakerWorld cambia su diseño y el botón deja de reconocer algo, hay que ajustar `collectFromMakerworld` en `public/js/views/curate.js`.
+>
 > No pude comprobar desde el entorno de desarrollo que los servidores de imágenes de MakerWorld acepten mostrarlas en otro sitio, porque desde ahí responden 403 a todo pedido automático. Desde un navegador común debería funcionar, como con cualquier vista previa. Si alguna no carga, se ve el reemplazo.
 
 ### Otras alternativas evaluadas

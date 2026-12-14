@@ -4,7 +4,7 @@
 //   DELETE ?id= (clave)  → quita un modelo
 // La clave se configura en Netlify como variable CURATOR_KEY (nunca en el código).
 import { timingSafeEqual } from 'node:crypto';
-import { listCurated, validateCurated, upsertCurated, removeCurated } from './lib/curated-store.mjs';
+import { listCurated, validateCurated, upsertCurated, upsertManyCurated, removeCurated } from './lib/curated-store.mjs';
 
 function authorized(req) {
   const expected = process.env.CURATOR_KEY || '';
@@ -26,6 +26,20 @@ export default async (req) => {
       body = await req.json();
     } catch {
       return Response.json({ error: 'Datos inválidos.' }, { status: 400 });
+    }
+    // Lote: { items: [...], category, ack: true }
+    if (Array.isArray(body.items)) {
+      if (body.ack !== true) return Response.json({ error: 'Confirmá que B3D revisará la licencia de cada modelo antes de fabricarlo para vender.' }, { status: 422 });
+      const ok = [];
+      const failed = [];
+      for (const raw of body.items.slice(0, 120)) {
+        const r = validateCurated({ ...raw, category: raw.category || body.category, license: raw.license || 'consultar', licenseChecked: true });
+        if (r.ok) ok.push(r.model);
+        else failed.push({ makerworldUrl: raw.makerworldUrl, errors: r.errors });
+      }
+      if (!ok.length) return Response.json({ error: 'Ningún modelo válido.', failed }, { status: 422 });
+      const { added, total } = await upsertManyCurated(ok);
+      return Response.json({ ok: true, added, updated: ok.length - added, failed, total });
     }
     const result = validateCurated(body);
     if (!result.ok) return Response.json({ error: 'Revisá los datos.', errors: result.errors }, { status: 422 });

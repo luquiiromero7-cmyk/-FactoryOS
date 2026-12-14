@@ -428,3 +428,19 @@ select.input { background-image: linear-gradient(45deg, transparent 50%, #5B5F68
 .cur-list img { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; background: var(--grey); }
 .cur-list a { flex: 1; font-weight: 700; text-decoration: none; }
 .cur-list .btn { min-height: 40px; padding: 0 14px; font-size: 14px; }
+.howto { margin: 0 0 12px; padding-left: 20px; color: var(--text-2); font-size: 14.5px; display: grid; gap: 6px; }
+.curate--bulk { max-width: 1200px; padding-bottom: 120px; }
+.bulk-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.bulk-actions .btn { min-height: 42px; font-size: 14px; }
+.bulk-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.bulk-item { position: relative; display: grid; gap: 4px; cursor: pointer; }
+.bulk-item input { position: absolute; top: 10px; left: 10px; width: 24px; height: 24px; accent-color: var(--red); z-index: 1; }
+.bulk-item__img { aspect-ratio: 1; border-radius: var(--radius-sm); overflow: hidden; background: var(--grey); outline: 3px solid transparent; }
+.bulk-item__img img { width: 100%; height: 100%; object-fit: cover; }
+.bulk-item:has(input:checked) .bulk-item__img { outline-color: var(--red); }
+.bulk-item:has(input:not(:checked)) { opacity: .5; }
+.bulk-item__t { font-weight: 800; font-size: 14px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.bulk-item__a { font-size: 12.5px; color: var(--text-3); }
+.curate--bulk .cta-bar .form-note { margin-top: 6px; }
+@media (min-width: 640px) { .bulk-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 980px) { .bulk-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } .curate--bulk .cta-bar { position: sticky; bottom: 0; background: rgba(255,255,255,.96); padding: 12px 0; } }

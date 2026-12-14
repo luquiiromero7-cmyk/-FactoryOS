@@ -112,6 +112,25 @@ export async function upsertCurated(model) {
   return list.length;
 }
 
+/** Alta en lote (importación de una página de resultados de MakerWorld). */
+export async function upsertManyCurated(models) {
+  const list = await listCurated();
+  const byId = new Map(list.map((m, i) => [m.id, i]));
+  const fresh = [];
+  for (const model of models) {
+    if (byId.has(model.id)) {
+      const i = byId.get(model.id);
+      list[i] = { ...list[i], ...model, addedAt: list[i].addedAt };
+    } else {
+      fresh.push(model);
+      byId.set(model.id, -1);
+    }
+  }
+  const next = [...fresh, ...list];
+  await saveAll(next);
+  return { added: fresh.length, total: next.length };
+}
+
 export async function removeCurated(id) {
   const list = await listCurated();
   const next = list.filter((m) => m.id !== id);
